@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && vue-tsc --noEmit -p tsconfig.web.json",
     "pack:mac": "pnpm run build && electron-builder --mac --dir",
     "dist:mac": "pnpm run build && electron-builder --mac --publish never",
-    "dist:win": "pnpm run build && electron-builder --win --publish never"
+    "dist:win": "pnpm run build && electron-builder --win --publish never",
+    "icons": "electron scripts/generate-icons.mjs"
   },
   "devDependencies": {
     "@ai-sdk/anthropic": "4.0.110",

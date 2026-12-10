@@ -4,6 +4,8 @@ import { Check, RefreshCw } from 'lucide-vue-next'
 import { PROVIDERS, type ModelOption, type Provider, type SettingsView } from '@shared/protocol'
 import type { UpdateState } from '@shared/update'
 import { message } from '../lib/store'
+import UiCombobox from '../components/ui/UiCombobox.vue'
+import UiSelect from '../components/ui/UiSelect.vue'
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   'openai-compatible': '自建 / 兼容 OpenAI 的服务',
@@ -30,6 +32,15 @@ const version = ref('')
 const update = ref<UpdateState>({ phase: 'idle' })
 const checking = ref(false)
 const checked = ref(false)
+
+const providerOptions = PROVIDERS.map((id) => ({ value: id, label: PROVIDER_LABELS[id] }))
+const modelOptions = computed(() =>
+  models.value.map((option) => ({
+    value: option.id,
+    ...(option.name !== option.id ? { label: option.name } : {}),
+    ...(option.context ? { hint: `${Math.round(option.context / 1000)}K` } : {})
+  }))
+)
 
 const isServer = computed(() => provider.value === 'openai-compatible')
 const keyStored = computed(() => Boolean(view.value?.keys[isServer.value ? 'model' : provider.value]))
@@ -128,30 +139,25 @@ onMounted(async () => {
             <p class="mt-1 text-xs text-muted">与命令行版 tradingagents 共用同一份配置（~/.tauric/tradingagents）。密钥只保存在本机。</p>
           </div>
 
-          <label class="block space-y-1.5">
+          <div class="space-y-1.5">
             <span class="text-xs text-muted">服务商</span>
-            <select v-model="provider" class="field">
-              <option v-for="id in PROVIDERS" :key="id" :value="id">{{ PROVIDER_LABELS[id] }}</option>
-            </select>
-          </label>
+            <UiSelect v-model="provider" :options="providerOptions" />
+          </div>
 
           <label v-if="isServer" class="block space-y-1.5">
             <span class="text-xs text-muted">服务地址（Base URL）</span>
             <input v-model="baseURL" class="field" placeholder="http://localhost:11434/v1" @change="loadModels" />
           </label>
 
-          <label class="block space-y-1.5">
+          <div class="space-y-1.5">
             <span class="flex items-center justify-between text-xs text-muted">
               模型
-              <button class="flex items-center gap-1 hover:text-text" @click.prevent="loadModels">
+              <button class="flex items-center gap-1 hover:text-text" @click="loadModels">
                 <RefreshCw :size="12" :class="loadingModels ? 'animate-spin' : ''" />读取列表
               </button>
             </span>
-            <input v-model="model" class="field" list="model-options" placeholder="选择或直接输入模型名称" />
-            <datalist id="model-options">
-              <option v-for="option in models" :key="option.id" :value="option.id">{{ option.name }}</option>
-            </datalist>
-          </label>
+            <UiCombobox v-model="model" :options="modelOptions" :loading="loadingModels" placeholder="选择或直接输入模型名称" />
+          </div>
 
           <label class="block space-y-1.5">
             <span class="text-xs text-muted">API Key <template v-if="keyStored">（已保存，留空则不修改）</template></span>

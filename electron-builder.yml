@@ -1,0 +1,44 @@
+appId: com.tauricresearch.tradingagents.pro
+productName: TradingAgents Pro
+directories:
+  output: release
+  buildResources: resources
+# Everything the app runs (engine included) is bundled into out/ by electron-vite,
+# so app.asar holds no node_modules.
+files:
+  - out/**
+  - package.json
+electronLanguages:
+  - en-US
+  - zh-CN
+compression: maximum
+# Gives the macOS executable its own Mach-O UUID so Local Network privacy recognizes the app.
+afterPack: scripts/after-pack.mjs
+mac:
+  category: public.app-category.finance
+  icon: resources/icon.png
+  # dmg for first installs; the zip is what the in-app updater downloads.
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+  identity: null
+  artifactName: TradingAgentsPro-${version}-${arch}-mac.${ext}
+  extendInfo:
+    NSLocalNetworkUsageDescription: TradingAgents connects to the model endpoints you configure on your local network, such as a self-hosted OpenAI-compatible server.
+dmg:
+  artifactName: TradingAgentsPro-${version}-${arch}.${ext}
+win:
+  target: nsis
+  icon: resources/icon.ico
+nsis:
+  # No spaces: the name is used verbatim in latest.yml and the release URL.
+  artifactName: TradingAgentsPro-Setup-${version}.${ext}
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+# Baked into the app as resources/app-update.yml for the in-app updater. CI uploads; never electron-builder.
+publish:
+  provider: github
+  owner: Hades-li
+  repo: TradingAgentDesktopPro

@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-bg: #0b0d12;
+  --color-panel: #11141b;
+  --color-raised: #171b24;
+  --color-line: #232836;
+  --color-muted: #7c8496;
+  --color-text: #e6e8ee;
+  --color-accent: #4f8cff;
+  --color-up: #22c55e;
+  --color-down: #ef4444;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+
+html, body, #app { height: 100%; }
+body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; user-select: none; }
+.selectable, .prose, input, textarea { user-select: text; }
+.drag { -webkit-app-region: drag; }
+.no-drag { -webkit-app-region: no-drag; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2a3040; border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.prose { --tw-prose-body: #d4d7df; --tw-prose-headings: #f1f3f7; --tw-prose-bold: #f1f3f7; --tw-prose-links: #7aa7ff; --tw-prose-bullets: #5b6375; --tw-prose-counters: #7c8496; --tw-prose-th-borders: #2a3040; --tw-prose-td-borders: #232836; --tw-prose-code: #e6e8ee; --tw-prose-quotes: #aab0bd; --tw-prose-quote-borders: #2a3040; --tw-prose-hr: #232836; }
+.prose table { font-size: 0.85em; }
+.prose th, .prose td { padding: 6px 10px; }
+
+@utility btn { display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 0.375rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; transition: background-color .15s, color .15s; &:disabled { opacity: .4; cursor: not-allowed; } }
+@utility btn-primary { @apply btn bg-accent text-white hover:bg-accent/90; }
+@utility btn-ghost { @apply btn text-muted hover:text-text hover:bg-raised; }
+@utility btn-line { @apply btn border border-line text-text hover:bg-raised; }
+@utility field { @apply w-full rounded-md border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-accent/60; }

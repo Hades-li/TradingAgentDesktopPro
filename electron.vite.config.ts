@@ -12,6 +12,7 @@ export default defineConfig({
     build: {
       // Everything is bundled into out/, so the packaged app ships no node_modules.
       externalizeDeps: false,
+      minify: true,
       rolldownOptions: { input: resolve(__dirname, 'src/main/index.ts') }
     }
   },

@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RefreshCw, Search, Sparkles } from 'lucide-vue-next'
 import type { MarketItem, MarketKey, PricePoint } from '@shared/protocol'
 import { compact, percent, price } from '../lib/format'
-import { message, store } from '../lib/store'
+import { message, newChat, store } from '../lib/store'
 
 const tabs: { key: MarketKey; label: string }[] = [
   { key: 'crypto', label: '数字货币' },
@@ -62,6 +62,8 @@ async function pick(item: MarketItem): Promise<void> {
 }
 
 function analyse(item: MarketItem): void {
+  if (store.busy) return
+  newChat()
   store.draft = `分析一下 ${item.name}（${item.symbol}）：基本面、近期走势和主要风险`
   store.page = 'analysis'
 }
@@ -166,7 +168,12 @@ onMounted(() => void load())
           <div class="flex justify-between"><dt class="text-muted">货币</dt><dd>{{ selected.currency ?? '—' }}</dd></div>
         </dl>
 
-        <button class="btn-primary mt-6 w-full justify-center" @click="analyse(selected)">
+        <button
+          class="btn-primary mt-6 w-full justify-center disabled:opacity-50"
+          :disabled="store.busy"
+          :title="store.busy ? '有分析正在进行，结束后再开新的分析' : ''"
+          @click="analyse(selected)"
+        >
           <Sparkles :size="14" />AI 分析
         </button>
       </aside>

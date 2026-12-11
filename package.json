@@ -1,6 +1,6 @@
 {
   "name": "tradingagents-desktop-pro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Desktop app for TradingAgents (Electron shell around the TradingAgents 1.0.2 engine)",
   "license": "Apache-2.0",
   "main": "./out/main/index.js",

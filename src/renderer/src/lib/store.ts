@@ -10,7 +10,7 @@ import { apply, type TurnView } from './transcript'
 export type Page = 'analysis' | 'markets' | 'settings'
 
 export const store = reactive({
-  page: 'analysis' as Page,
+  page: 'markets' as Page,
   sessionId: null as string | null,
   turns: [] as TurnView[],
   sessions: [] as SessionSummary[],

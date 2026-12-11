@@ -16,8 +16,8 @@ onMounted(async () => {
 onUnmounted(() => stop?.())
 
 const nav: { page: Page; label: string; icon: unknown }[] = [
-  { page: 'analysis', label: '分析', icon: Sparkles },
   { page: 'markets', label: '市场', icon: LineChart },
+  { page: 'analysis', label: '分析', icon: Sparkles },
   { page: 'settings', label: '设置', icon: Settings }
 ]
 
@@ -47,7 +47,8 @@ function onUpdate(): void {
 
 <template>
   <aside class="flex w-60 shrink-0 flex-col border-r border-line bg-panel">
-    <div class="drag flex h-14 items-center px-4" :class="isMac ? 'pl-20' : ''">
+    <div class="drag shrink-0" :class="isMac ? 'h-11' : 'h-4'" />
+    <div class="drag px-5 pb-3">
       <span class="text-sm font-semibold tracking-wide">TradingAgents</span>
     </div>
 

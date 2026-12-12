@@ -32,6 +32,9 @@ const VENUES: Record<string, { spell: (symbol: string) => string; venues: readon
   XASE: { spell: us, venues: ["ASE"] },
   // Hong Kong codes are four digits, with their leading zeros.
   XHKG: { spell: (s) => `${/^\d+$/.test(s) ? s.padStart(4, "0") : s}.HK`, venues: ["HKG"] },
+  // [desktop patch] Shanghai and Shenzhen A shares (see PATCHES.md).
+  XSHG: { spell: (s) => `${s}.SS`, venues: ["SHH"] },
+  XSHE: { spell: (s) => `${s}.SZ`, venues: ["SHZ"] },
   XLON: { spell: (s) => `${s.replaceAll(".", "-")}.L`, venues: ["LSE"] },
   XTKS: { spell: (s) => `${s}.T`, venues: ["JPX"] },
   XTSE: { spell: (s) => `${s.replaceAll(".", "-")}.TO`, venues: ["TOR"] },

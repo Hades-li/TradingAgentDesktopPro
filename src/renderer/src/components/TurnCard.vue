@@ -4,6 +4,7 @@ import { Check, ChevronRight, CircleAlert, Copy, FileDown, FileText, Loader2, Pl
 import type { TurnView } from '../lib/transcript'
 import { sourceLine } from '../lib/transcript'
 import { renderMarkdown, seconds } from '../lib/format'
+import { shownQuestion } from '../lib/skills'
 import { ask, store } from '../lib/store'
 
 const props = defineProps<{ turn: TurnView; last: boolean }>()
@@ -15,6 +16,9 @@ const own = ref<Record<number, string>>({})
 const planChange = ref('')
 
 const html = computed(() => renderMarkdown(props.turn.answer))
+const question = computed(() =>
+  props.turn.question === 'Carry out the plan.' ? '按计划执行' : shownQuestion(props.turn.question)
+)
 const running = computed(() => props.turn.status === 'running')
 const toolCount = computed(() => props.turn.agents.reduce((sum, agent) => sum + agent.tools.length, 0))
 const activeLine = computed(() => {
@@ -76,7 +80,7 @@ const statusIcon = (status: string) => (status === 'running' ? Loader2 : status 
     <!-- question -->
     <div class="flex justify-end">
       <div class="selectable max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-raised px-4 py-2.5 text-sm">
-        {{ turn.question === 'Carry out the plan.' ? '按计划执行' : turn.question }}
+        {{ question }}
       </div>
     </div>
 

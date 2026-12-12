@@ -5,12 +5,13 @@
 
 import { join } from 'node:path'
 import { BrowserWindow, Menu, app, ipcMain, shell } from 'electron'
-import type { ExportRequest, MarketKey, Mode, Provider, SettingsInput } from '@shared/protocol'
+import type { ExportRequest, MarketKey, Mode, Provider, ResearchKind, SettingsInput } from '@shared/protocol'
 import type { UpdateState } from '@shared/update'
 import { EngineHost } from './engine-host'
 import { exportReport } from './exporter'
 import { marketList, marketSearch, priceHistory } from './markets'
 import { catalogModels, readSettings, saveSettings, saveTauricKey, serverModels } from './model-settings'
+import { ResearchHost } from './research'
 import { createUpdater, scheduleUpdateChecks } from './updater'
 import type { Updater } from './updater/updater'
 
@@ -21,6 +22,7 @@ const send = (channel: string, payload: unknown): void => {
 }
 
 const engine = new EngineHost(send)
+const research = new ResearchHost(engine.paths, send)
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -75,6 +77,15 @@ function registerIpc(updater: Updater | null): void {
     provider === 'openai-compatible' ? serverModels(engine.paths, baseURL ?? '') : catalogModels(provider)
   )
 
+  ipcMain.handle('research:credits', () => research.credits())
+  ipcMain.handle('research:saved', (_e, symbol: string, kind: ResearchKind) => research.saved(symbol, kind))
+  ipcMain.handle('research:shared', (_e, symbol: string, name: string) => research.shared(symbol, name))
+  ipcMain.handle('research:start', (_e, symbol: string, name: string) => research.start(symbol, name))
+  ipcMain.handle('research:cancel', () => research.cancel())
+  ipcMain.handle('research:busy', () => research.busy)
+  ipcMain.handle('research:translate', (_e, symbol: string, kind: ResearchKind) => research.translate(symbol, kind))
+  ipcMain.handle('research:stopTranslate', (_e, symbol: string, kind: ResearchKind) => research.stopTranslate(symbol, kind))
+
   ipcMain.handle('report:export', (_e, request: ExportRequest) => exportReport(mainWindow, request))
 
   ipcMain.handle('app:version', () => app.getVersion())
@@ -106,7 +117,7 @@ function installMenu(): void {
 app.whenReady().then(() => {
   const updater = createUpdater({
     publish: (state) => send('update:changed', state),
-    hasActiveRuns: () => engine.busy,
+    hasActiveRuns: () => engine.busy || research.busy,
     window: () => mainWindow
   })
   registerIpc(updater)

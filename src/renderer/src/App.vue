@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import ResearchReader from './components/ResearchReader.vue'
 import Sidebar from './components/Sidebar.vue'
 import AnalysisView from './views/AnalysisView.vue'
 import MarketsView from './views/MarketsView.vue'
 import SettingsView from './views/SettingsView.vue'
+import { listenResearch } from './lib/research'
 import { listen, refreshSessions, store } from './lib/store'
 
 onMounted(() => {
   listen()
+  listenResearch()
   void refreshSessions()
 })
 </script>
@@ -20,5 +23,6 @@ onMounted(() => {
       <MarketsView v-if="store.page === 'markets'" />
       <SettingsView v-if="store.page === 'settings'" />
     </main>
+    <ResearchReader />
   </div>
 </template>

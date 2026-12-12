@@ -2,7 +2,7 @@
 
 基于 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 1.0.2 TypeScript 引擎的桌面应用：Electron + electron-vite + Vue 3 + Tailwind 4。
 
-- `core/`：TradingAgents 引擎核心（Apache-2.0，Tauric Research，见 `LICENSE-TradingAgents` 与 `licenses/`），主进程直接调用。
+- `core/`：TradingAgents 引擎核心（Apache-2.0，Tauric Research，见 `LICENSE-TradingAgents` 与 `licenses/`），主进程直接调用。对上游的本地改动列在 `core/PATCHES.md`，同步新版本时需要重新应用。
 - `src/main`：引擎会话、四大市场行情（Yahoo）、模型配置、报告导出、应用内更新。
 - `src/renderer`：Vue 界面（分析 / 市场 / 设置）。
 

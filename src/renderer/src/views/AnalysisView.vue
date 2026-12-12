@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
-import { ArrowUp, Square } from 'lucide-vue-next'
+import { computed, nextTick, ref, watch } from 'vue'
+import { ArrowUp, ChevronDown, Square, X } from 'lucide-vue-next'
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger
+} from 'reka-ui'
 import TurnCard from '../components/TurnCard.vue'
+import { PINNED, SKILLS, type SkillDef, skillQuestion } from '../lib/skills'
 import { ask, cancel, store } from '../lib/store'
 
 const input = ref('')
@@ -15,10 +23,23 @@ const examples = [
   '腾讯控股和阿里巴巴，哪个更值得关注？'
 ]
 
+const pinned = SKILLS.filter((skill) => PINNED.includes(skill.id))
+const more = SKILLS.filter((skill) => !PINNED.includes(skill.id))
+const skill = ref<SkillDef | null>(null)
+
+/** Whether the input may be sent: a skill about nothing in particular may go with an empty box. */
+const ready = computed(() => Boolean(input.value.trim() || skill.value?.input === 'none'))
+
+function pickSkill(next: SkillDef): void {
+  skill.value = skill.value?.id === next.id ? null : next
+  void nextTick(() => box.value?.focus())
+}
+
 function submit(): void {
-  if (!input.value.trim() || store.busy) return
-  void ask(input.value)
+  if (!ready.value || store.busy) return
+  void ask(skill.value ? skillQuestion(skill.value, input.value) : input.value)
   input.value = ''
+  skill.value = null
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -77,13 +98,59 @@ watch(
     <div class="shrink-0 px-6 pb-5">
       <div class="mx-auto max-w-3xl">
         <p v-if="store.error" class="mb-2 text-sm text-down">{{ store.error }}</p>
+        <div class="mb-2 flex flex-wrap items-center gap-1.5">
+          <button
+            v-for="item in pinned"
+            :key="item.id"
+            class="rounded-full border px-2.5 py-0.5 text-xs transition-colors"
+            :class="skill?.id === item.id ? 'border-accent/60 bg-accent/15 text-text' : 'border-line text-muted hover:border-accent/40 hover:text-text'"
+            :title="item.hint"
+            @click="pickSkill(item)"
+          >
+            {{ item.label }}
+          </button>
+          <DropdownMenuRoot>
+            <DropdownMenuTrigger
+              class="flex items-center gap-0.5 rounded-full border px-2.5 py-0.5 text-xs outline-none transition-colors data-[state=open]:border-accent/50 data-[state=open]:text-text"
+              :class="skill && !PINNED.includes(skill.id) ? 'border-accent/60 bg-accent/15 text-text' : 'border-line text-muted hover:text-text'"
+            >
+              {{ skill && !PINNED.includes(skill.id) ? skill.label : '更多' }}<ChevronDown :size="12" />
+            </DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                :side-offset="6"
+                :collision-padding="12"
+                class="z-50 max-h-96 w-72 overflow-y-auto rounded-lg border border-line bg-raised p-1 shadow-xl shadow-black/40 data-[state=open]:animate-[pop_.12s_ease-out]"
+              >
+                <DropdownMenuItem
+                  v-for="item in more"
+                  :key="item.id"
+                  class="cursor-pointer rounded-md px-2.5 py-1.5 outline-none data-[highlighted]:bg-bg"
+                  @select="pickSkill(item)"
+                >
+                  <div class="text-sm" :class="skill?.id === item.id ? 'text-accent' : 'text-text'">{{ item.label }}</div>
+                  <div class="text-xs text-muted">{{ item.hint }}</div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
+        </div>
         <div class="rounded-xl border border-line bg-panel focus-within:border-accent/50">
+          <div v-if="skill" class="flex items-center gap-2 px-4 pt-3 text-xs">
+            <span class="flex items-center gap-1 rounded bg-accent/15 px-2 py-0.5 text-accent">
+              {{ skill.label }}
+              <button class="hover:text-text" title="取消" @click="skill = null"><X :size="11" /></button>
+            </span>
+            <span class="truncate text-muted">{{ skill.hint }}</span>
+          </div>
           <textarea
             ref="box"
             v-model="input"
             rows="2"
             class="block max-h-48 w-full resize-none bg-transparent px-4 pt-3 text-sm outline-none placeholder:text-muted"
-            placeholder="输入问题，回车发送，Shift+回车换行"
+            :placeholder="skill ? `${skill.placeholder}，回车发送` : '输入问题，回车发送，Shift+回车换行'"
             @keydown="onKey"
           />
           <div class="flex items-center justify-between px-2 pb-2">
@@ -100,7 +167,7 @@ watch(
               </button>
             </div>
             <button v-if="store.busy" class="btn-line" @click="cancel"><Square :size="12" />停止</button>
-            <button v-else class="btn-primary h-8 w-8 justify-center p-0" :disabled="!input.trim()" @click="submit"><ArrowUp :size="16" /></button>
+            <button v-else class="btn-primary h-8 w-8 justify-center p-0" :disabled="!ready" @click="submit"><ArrowUp :size="16" /></button>
           </div>
         </div>
         <p class="mt-2 text-center text-[11px] text-muted/70">分析结果由 AI 生成，仅供研究参考，不构成投资建议</p>

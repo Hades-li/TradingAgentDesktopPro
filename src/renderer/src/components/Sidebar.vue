@@ -43,6 +43,7 @@ function onUpdate(): void {
   if (phase === 'available' || phase === 'error') void window.api.update.download()
   else if (phase === 'ready') void window.api.update.install()
 }
+import { shownQuestion } from '../lib/skills'
 </script>
 
 <template>
@@ -81,7 +82,7 @@ function onUpdate(): void {
         @click="openSession(item.id)"
       >
         <div class="truncate text-sm" :class="store.sessionId === item.id ? 'text-text' : 'text-text/80'">
-          {{ item.title || '（未提问）' }}
+          {{ item.title ? shownQuestion(item.title) : '（未提问）' }}
         </div>
         <div class="mt-0.5 text-xs text-muted">{{ since(item.updated) }} · {{ item.turns }} 轮</div>
       </button>

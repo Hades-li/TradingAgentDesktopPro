@@ -13,6 +13,11 @@ import type {
   OpenedSession,
   PricePoint,
   Provider,
+  ResearchEvent,
+  ResearchKind,
+  ResearchReport,
+  ResearchTranslation,
+  TauricCredits,
   SessionSummary,
   SettingsInput,
   SettingsView
@@ -50,6 +55,20 @@ const api = {
     saveTauricKey: (key: string): Promise<SettingsView> => ipcRenderer.invoke('settings:tauricKey', key),
     models: (provider: Provider, baseURL?: string): Promise<ModelOption[]> =>
       ipcRenderer.invoke('settings:models', provider, baseURL)
+  },
+  research: {
+    credits: (): Promise<TauricCredits> => ipcRenderer.invoke('research:credits'),
+    saved: (symbol: string, kind: ResearchKind): Promise<ResearchReport | null> =>
+      ipcRenderer.invoke('research:saved', symbol, kind),
+    shared: (symbol: string, name: string): Promise<ResearchReport> => ipcRenderer.invoke('research:shared', symbol, name),
+    start: (symbol: string, name: string): Promise<void> => ipcRenderer.invoke('research:start', symbol, name),
+    cancel: (): Promise<void> => ipcRenderer.invoke('research:cancel'),
+    busy: (): Promise<boolean> => ipcRenderer.invoke('research:busy'),
+    translate: (symbol: string, kind: ResearchKind): Promise<void> => ipcRenderer.invoke('research:translate', symbol, kind),
+    stopTranslate: (symbol: string, kind: ResearchKind): Promise<void> =>
+      ipcRenderer.invoke('research:stopTranslate', symbol, kind),
+    onEvent: (listener: (event: ResearchEvent) => void) => listen('research:event', listener),
+    onTranslation: (listener: (event: ResearchTranslation) => void) => listen('research:translation', listener)
   },
   report: {
     export: (request: ExportRequest): Promise<string | null> => ipcRenderer.invoke('report:export', request)

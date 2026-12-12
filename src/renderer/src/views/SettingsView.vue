@@ -6,6 +6,7 @@ import type { UpdateState } from '@shared/update'
 import { message } from '../lib/store'
 import UiCombobox from '../components/ui/UiCombobox.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
+import UiTip from '../components/ui/UiTip.vue'
 
 const PROVIDER_LABELS: Record<Provider, string> = {
   'openai-compatible': '自建 / 兼容 OpenAI 的服务',
@@ -33,7 +34,22 @@ const update = ref<UpdateState>({ phase: 'idle' })
 const checking = ref(false)
 const checked = ref(false)
 
-const providerOptions = PROVIDERS.map((id) => ({ value: id, label: PROVIDER_LABELS[id] }))
+const providerOptions = PROVIDERS.map((id) => ({
+  value: id,
+  label: PROVIDER_LABELS[id],
+  ...(id === 'tauric' ? { hint: '消耗 Tauric 点数' } : {})
+}))
+
+const TAURIC_MODEL_TIP = [
+  '选用 Tauric 云端模型后，每次提问都按用掉的文字量扣 Tauric 的 AI 点数：每 1000 个 token（模型计算文字的单位）输入扣 10 点、输出扣 50 点。',
+  '默认 Standard 档每天送 7000 AI 点数，北京时间早上 8 点重置。',
+  '用完后当天的提问会被拒绝，可等第二天重置，或在 tauric.ai 用量页兑换邀请码。'
+]
+const TAURIC_DATA_TIP = [
+  '配置后，分析时查财报、新闻、公告、宏观数据会走 Tauric，每次成功查询扣 1 个数据点数，查询失败不扣。',
+  '默认 Standard 档每天送 3000 数据点数，北京时间早上 8 点重置。',
+  '不填也能分析，只用免费的行情和价格数据。剩余点数可在 tauric.ai 用量页查看。'
+]
 const modelOptions = computed(() =>
   models.value.map((option) => ({
     value: option.id,
@@ -140,7 +156,10 @@ onMounted(async () => {
           </div>
 
           <div class="space-y-1.5">
-            <span class="text-xs text-muted">服务商</span>
+            <span class="flex items-center gap-1.5 text-xs text-muted">
+              服务商
+              <UiTip v-if="provider === 'tauric'" title="会消耗 Tauric AI 点数" :lines="TAURIC_MODEL_TIP" />
+            </span>
             <UiSelect v-model="provider" :options="providerOptions" />
           </div>
 
@@ -176,6 +195,7 @@ onMounted(async () => {
           <div>
             <h2 class="flex items-center gap-2 font-medium">
               Tauric 数据 Key
+              <UiTip title="会消耗 Tauric 数据点数" :lines="TAURIC_DATA_TIP" />
               <span v-if="view?.tauricKey" class="flex items-center gap-1 text-xs font-normal text-up"><Check :size="12" />已配置</span>
             </h2>
             <p class="mt-1 text-xs text-muted">用于财报、新闻、公告等深度数据。不填也能用行情与价格数据。</p>

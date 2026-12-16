@@ -8,6 +8,7 @@ import { type Mode, VERSION } from '@core/contracts/index.js'
 import {
   type Catalog,
   createEngine,
+  dataProviders,
   dataToolNames,
   type EngineBuilder,
   listSessions,
@@ -19,6 +20,7 @@ import {
   type Turn
 } from '@core/engine/index.js'
 import type { EngineEnvelope, OpenedSession, SessionSummary } from '@shared/protocol'
+import { withCrypto } from './crypto-provider'
 
 type Send = (channel: string, payload: unknown) => void
 
@@ -56,6 +58,8 @@ export class EngineHost {
         model,
         limits: settings.limits,
         ...(settings.tauricKey ? { tauricKey: settings.tauricKey } : {}),
+        // The engine's own providers, with Binance's crypto pairs added from outside core/.
+        providers: withCrypto(dataProviders(settings)),
         version: VERSION,
         contextWindow: context.window,
         modelLimits: {

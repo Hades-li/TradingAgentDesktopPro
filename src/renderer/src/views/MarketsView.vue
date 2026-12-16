@@ -90,6 +90,14 @@ const RUN_TIP = [
   '中途停止只按已用部分收费。翻译成中文用的是你自己的模型，不耗 Tauric 点数。'
 ]
 
+const isCrypto = computed(() => market.value === 'crypto')
+const sizeLabel = computed(() => (isCrypto.value ? '24h 成交额' : '市值'))
+const size = (item: MarketItem): string =>
+  isCrypto.value ? compact(item.volume ?? null, item.currency) : compact(item.marketCap, item.currency)
+const placeholder = computed(() =>
+  isCrypto.value ? '搜索币种，如 BTC、ETH、SOL' : '搜索代码或名称，如 AAPL、腾讯、600519'
+)
+
 const showResearch = computed(() => market.value === 'us' && selected.value !== null)
 const runningHere = computed(() => research.run !== null && selected.value !== null && research.run.symbol === tauricSymbol(selected.value.symbol))
 const runLeft = computed(() => research.credits?.ai?.left ?? null)
@@ -164,7 +172,7 @@ onMounted(() => void load())
       </div>
       <div class="no-drag relative ml-auto w-72">
         <Search :size="14" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input v-model="query" class="field py-1.5 pl-8" placeholder="搜索代码或名称，如 AAPL、腾讯、600519" />
+        <input v-model="query" class="field py-1.5 pl-8" :placeholder="placeholder" />
       </div>
       <button class="no-drag btn-ghost" title="刷新" :disabled="loading" @click="load(true)">
         <RefreshCw :size="14" :class="loading ? 'animate-spin' : ''" />
@@ -179,7 +187,7 @@ onMounted(() => void load())
               <th class="px-6 py-2 text-left font-normal">名称</th>
               <th class="px-3 py-2 text-right font-normal">价格</th>
               <th class="px-3 py-2 text-right font-normal">涨跌幅</th>
-              <th class="px-6 py-2 text-right font-normal">市值</th>
+              <th class="px-6 py-2 text-right font-normal">{{ sizeLabel }}</th>
             </tr>
           </thead>
           <tbody>
@@ -196,7 +204,7 @@ onMounted(() => void load())
               </td>
               <td class="num px-3 py-2.5 text-right">{{ price(item.price, item.currency) }}</td>
               <td class="num px-3 py-2.5 text-right" :class="tone(item.changePercent)">{{ percent(item.changePercent) }}</td>
-              <td class="num px-6 py-2.5 text-right text-muted">{{ compact(item.marketCap, item.currency) }}</td>
+              <td class="num px-6 py-2.5 text-right text-muted">{{ size(item) }}</td>
             </tr>
           </tbody>
         </table>
@@ -211,7 +219,7 @@ onMounted(() => void load())
         <div class="text-lg font-semibold">{{ selected.name }}</div>
         <div class="text-xs text-muted">{{ selected.symbol }}<template v-if="selected.exchange"> · {{ selected.exchange }}</template></div>
         <div class="num mt-4 text-2xl">{{ price(selected.price, selected.currency) }}</div>
-        <div class="num text-sm" :class="tone(selected.changePercent)">{{ percent(selected.changePercent) }} 今日</div>
+        <div class="num text-sm" :class="tone(selected.changePercent)">{{ percent(selected.changePercent) }} {{ isCrypto ? '24h' : '今日' }}</div>
 
         <div class="mt-5">
           <div class="mb-1 flex justify-between text-xs text-muted">
@@ -225,7 +233,7 @@ onMounted(() => void load())
         </div>
 
         <dl class="mt-4 space-y-1.5 text-sm">
-          <div class="flex justify-between"><dt class="text-muted">市值</dt><dd class="num">{{ compact(selected.marketCap, selected.currency) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-muted">{{ sizeLabel }}</dt><dd class="num">{{ size(selected) }}</dd></div>
           <div class="flex justify-between"><dt class="text-muted">货币</dt><dd>{{ selected.currency ?? '—' }}</dd></div>
         </dl>
 

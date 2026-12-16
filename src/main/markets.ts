@@ -1,11 +1,16 @@
 /**
- * Market lists, search and price history for the four markets, read from Yahoo Finance in the main process
- * through Chromium's network stack (Yahoo rate-limits Node's TLS client and needs its cookie on each call).
- * Yahoo is also the engine's key-free source for quotes and prices, so every symbol here is one it can analyse.
+ * Market lists, search and price history. Stocks are read from Yahoo Finance in the main process through
+ * Chromium's network stack (Yahoo rate-limits Node's TLS client and needs its cookie on each call); Yahoo is
+ * also the engine's key-free source for quotes and prices. Crypto is Binance's USDT pairs (see binance.ts).
+ * The A-share list and search come from Sina (see sina.ts), with Yahoo as the fallback.
  */
 
 import { session } from 'electron'
 import type { MarketItem, MarketKey, PricePoint } from '@shared/protocol'
+import { cryptoHistory, cryptoList, cryptoSearch, isCryptoSymbol } from './binance'
+import { sinaCnList, sinaCnSearch } from './sina'
+
+type StockMarket = Exclude<MarketKey, 'crypto'>
 
 interface YahooQuote {
   symbol?: string
@@ -30,7 +35,6 @@ const LIST_TTL_MS = 60 * 1000
 const US_EXCHANGES = ['NMS', 'NYQ', 'NGM', 'NCM', 'ASE']
 const CN_EXCHANGES = ['SHH', 'SHZ']
 const TRADABLE_TYPES = ['EQUITY', 'ETF']
-const CRYPTO_SUFFIXES = ['-USD', '-USDT', '-USDC', '-BTC', '-ETH']
 const CHINESE = { lang: 'zh-CN', region: 'CN' }
 const ENGLISH = { lang: 'en-US', region: 'US' }
 
@@ -87,11 +91,8 @@ async function withCrumb<T>(request: (crumb: string) => Promise<T>): Promise<T> 
 
 const chineseNames = (market: MarketKey): boolean => market === 'hk' || market === 'cn'
 
-function belongsTo(market: MarketKey, quote: YahooQuote): boolean {
+function belongsTo(market: StockMarket, quote: YahooQuote): boolean {
   const symbol = quote.symbol ?? ''
-  if (market === 'crypto') {
-    return quote.quoteType === 'CRYPTOCURRENCY' && CRYPTO_SUFFIXES.some((suffix) => symbol.endsWith(suffix))
-  }
   if (!TRADABLE_TYPES.includes(quote.quoteType ?? '')) return false
   if (market === 'hk') return symbol.endsWith('.HK')
   if (market === 'cn') return symbol.endsWith('.SS') || symbol.endsWith('.SZ')
@@ -115,7 +116,7 @@ function toItem(quote: YahooQuote, chinese = false): MarketItem {
   }
 }
 
-function equityQuery(market: Exclude<MarketKey, 'crypto'>): Record<string, unknown> {
+function equityQuery(market: StockMarket): Record<string, unknown> {
   if (market === 'hk') return { operator: 'EQ', operands: ['region', 'hk'] }
   const exchanges = market === 'cn' ? CN_EXCHANGES : US_EXCHANGES
   return {
@@ -126,7 +127,7 @@ function equityQuery(market: Exclude<MarketKey, 'crypto'>): Record<string, unkno
 
 type Screener = { finance: { result: { quotes?: YahooQuote[] }[] | null } }
 
-async function screenEquities(market: Exclude<MarketKey, 'crypto'>): Promise<YahooQuote[]> {
+async function screenEquities(market: StockMarket): Promise<YahooQuote[]> {
   const body = JSON.stringify({
     offset: 0,
     size: LIST_SIZE,
@@ -147,18 +148,6 @@ async function screenEquities(market: Exclude<MarketKey, 'crypto'>): Promise<Yah
   })
 }
 
-async function screenCrypto(): Promise<YahooQuote[]> {
-  const data = await json<Screener>(
-    `https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?${query({
-      formatted: false,
-      ...ENGLISH,
-      scrIds: 'all_cryptocurrencies_us',
-      count: LIST_SIZE
-    })}`
-  )
-  return data.finance.result?.[0]?.quotes ?? []
-}
-
 async function fullQuotes(symbols: string[], chinese: boolean): Promise<YahooQuote[]> {
   return withCrumb(async (crumb) => {
     const data = await json<{ quoteResponse: { result: YahooQuote[] | null } }>(
@@ -172,22 +161,35 @@ async function fullQuotes(symbols: string[], chinese: boolean): Promise<YahooQuo
   })
 }
 
-const lists = new Map<MarketKey, { at: number; items: MarketItem[] }>()
+async function yahooList(market: StockMarket): Promise<MarketItem[]> {
+  const quotes = await screenEquities(market)
+  return quotes.filter((quote) => belongsTo(market, quote)).map((quote) => toItem(quote, chineseNames(market)))
+}
 
-/** The largest names in `market` by market cap, cached for a minute so tab switches stay instant. */
+const lists = new Map<StockMarket, { at: number; items: MarketItem[] }>()
+
+/** The largest names in `market` by market cap (crypto: by 24h turnover), cached for a minute so tab switches stay instant. */
 export async function marketList(market: MarketKey, fresh = false): Promise<MarketItem[]> {
+  if (market === 'crypto') return cryptoList(fresh)
   const cached = lists.get(market)
   if (!fresh && cached && Date.now() - cached.at < LIST_TTL_MS) return cached.items
-  const quotes = market === 'crypto' ? await screenCrypto() : await screenEquities(market)
-  const items = quotes.filter((quote) => belongsTo(market, quote)).map((quote) => toItem(quote, chineseNames(market)))
+  const items = market === 'cn' ? await sinaCnList().catch(() => yahooList(market)) : await yahooList(market)
   lists.set(market, { at: Date.now(), items })
   return items
 }
 
 /** Symbol search narrowed to `market`, with prices (and Chinese names for HK and A-shares). */
 export async function marketSearch(market: MarketKey, text: string): Promise<MarketItem[]> {
+  if (market === 'crypto') return cryptoSearch(text)
   const q = text.trim()
   if (!q) return []
+  if (market === 'cn') {
+    try {
+      return await sinaCnSearch(q)
+    } catch {
+      // Sina unreachable: fall back to Yahoo below.
+    }
+  }
   // Yahoo's search takes Latin text only: Chinese names are matched in the market's own list instead.
   if (/[\u3400-\u9fff]/.test(q)) {
     const items = await marketList(market)
@@ -216,6 +218,7 @@ export async function marketSearch(market: MarketKey, text: string): Promise<Mar
 
 /** Daily closes for the last `range` (1mo, 3mo, 6mo, 1y). */
 export async function priceHistory(symbol: string, range = '3mo'): Promise<PricePoint[]> {
+  if (isCryptoSymbol(symbol)) return cryptoHistory(symbol, range)
   const data = await json<{
     chart: { result?: { timestamp?: number[]; indicators: { quote: { close?: (number | null)[] }[] } }[] }
   }>(

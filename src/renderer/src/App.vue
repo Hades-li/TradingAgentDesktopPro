@@ -6,12 +6,13 @@ import AnalysisView from './views/AnalysisView.vue'
 import MarketsView from './views/MarketsView.vue'
 import SettingsView from './views/SettingsView.vue'
 import { listenResearch } from './lib/research'
-import { listen, refreshSessions, store } from './lib/store'
+import { listen, refreshConfigured, refreshSessions, store } from './lib/store'
 
 onMounted(() => {
   listen()
   listenResearch()
   void refreshSessions()
+  void refreshConfigured()
 })
 </script>
 

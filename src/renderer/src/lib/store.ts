@@ -18,8 +18,15 @@ export const store = reactive({
   mode: 'auto' as Mode,
   error: null as string | null,
   /** A question to put in the input (a symbol picked on the markets page). */
-  draft: ''
+  draft: '',
+  /** Whether a model is set up; null until known. A first install has none until the settings page saves one. */
+  configured: null as boolean | null
 })
+
+export async function refreshConfigured(): Promise<void> {
+  const view = await window.api.settings.get().catch(() => null)
+  store.configured = view ? Boolean(view.provider && view.model) : null
+}
 
 let listening = false
 

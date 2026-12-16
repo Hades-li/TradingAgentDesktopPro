@@ -1,6 +1,6 @@
 # Local changes to the TradingAgents engine
 
-`core/` is upstream `src/` (TradingAgents 1.0.2) without `cli/` and `headless/`. When syncing a new upstream
+`core/` is upstream `src/` (TradingAgents 1.0.3) without `cli/` and `headless/`. When syncing a new upstream
 version, re-apply every change below unless upstream already has it. Each is marked `[desktop patch]` in the code.
 
 | file | change | why |

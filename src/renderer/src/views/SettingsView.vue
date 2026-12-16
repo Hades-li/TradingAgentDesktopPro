@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Check, RefreshCw } from 'lucide-vue-next'
 import { PROVIDERS, type ModelOption, type Provider, type SettingsView } from '@shared/protocol'
 import type { UpdateState } from '@shared/update'
-import { message } from '../lib/store'
+import { message, refreshConfigured } from '../lib/store'
 import UiCombobox from '../components/ui/UiCombobox.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import UiTip from '../components/ui/UiTip.vue'
@@ -101,6 +101,7 @@ async function save(): Promise<void> {
       })
     )
     apiKey.value = ''
+    void refreshConfigured()
     status.value = { ok: true, text: '已保存，下一次提问起生效' }
   } catch (error) {
     status.value = { ok: false, text: message(error) }
@@ -217,7 +218,7 @@ onMounted(async () => {
           <p v-if="update.phase === 'error'" class="text-xs text-down">{{ update.message }}</p>
           <p v-else-if="update.phase !== 'idle'" class="text-xs text-accent">发现新版本 {{ update.version }}，可在左下角下载安装</p>
           <p v-else-if="checked" class="text-xs text-muted">已是最新版本（开发模式下不检查）</p>
-          <p class="text-xs text-muted">分析引擎：TradingAgents 1.0.2（Apache-2.0，Tauric Research）</p>
+          <p class="text-xs text-muted">分析引擎：TradingAgents 1.0.3（Apache-2.0，Tauric Research）</p>
         </section>
       </div>
     </div>

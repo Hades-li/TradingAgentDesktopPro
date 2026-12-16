@@ -48,16 +48,24 @@ export function skillOf(id: string): SkillDef | undefined {
 
 /** The question that asks the engine to follow `skill`, about `text` (what the user typed, possibly empty). */
 export function skillQuestion(skill: SkillDef, text: string): string {
+  return skillsQuestion([skill], text)
+}
+
+/** The question that asks the engine to follow every one of `skills`, in order, about `text`. */
+export function skillsQuestion(skills: SkillDef[], text: string): string {
   const body = text.trim()
-  return `【${skill.label} · ${skill.id}】${body || (skill.input === 'none' ? '最新情况' : '')}`
+  const tags = skills.map((skill) => `【${skill.label} · ${skill.id}】`).join('')
+  return `${tags}${body || (skills.every((skill) => skill.input === 'none') ? '最新情况' : '')}`
 }
 
 /**
  * A markets-page symbol as the engine names it: Yahoo spells Hong Kong and A shares with a suffix
- * (0700.HK, 600519.SS), the engine by exchange (XHKG:0700, XSHG:600519).
+ * (0700.HK, 600519.SS), the engine by exchange (XHKG:0700, XSHG:600519); a crypto pair is a typed key
+ * (crypto:BTC-USDT).
  */
 export function engineSymbol(item: Pick<MarketItem, 'symbol'>, market: MarketKey): string {
   const symbol = item.symbol.toUpperCase()
+  if (market === 'crypto') return `crypto:${symbol}`
   if (market === 'hk' && symbol.endsWith('.HK')) return `XHKG:${symbol.slice(0, -3)}`
   if (market === 'cn' && symbol.endsWith('.SS')) return `XSHG:${symbol.slice(0, -3)}`
   if (market === 'cn' && symbol.endsWith('.SZ')) return `XSHE:${symbol.slice(0, -3)}`
@@ -69,7 +77,10 @@ export function target(item: Pick<MarketItem, 'symbol' | 'name'>, market: Market
   return `${item.name}（${engineSymbol(item, market)}）`
 }
 
-/** A question as the window shows it: the skill by its Chinese name only. */
+/** A question as the window shows it: the skills by their Chinese names only (【技术分析 + 风险评估】). */
 export function shownQuestion(text: string): string {
-  return text.replace(/^【([^】·]+?) · [a-z-]+】/, '【$1】')
+  const tags = /^(?:【[^】·]+? · [a-z-]+】)+/.exec(text)?.[0]
+  if (!tags) return text
+  const labels = [...tags.matchAll(/【([^】·]+?) · [a-z-]+】/g)].map((match) => match[1])
+  return `【${labels.join(' + ')}】${text.slice(tags.length)}`
 }

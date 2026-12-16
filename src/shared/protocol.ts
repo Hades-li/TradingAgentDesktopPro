@@ -43,6 +43,8 @@ export interface MarketItem {
   change: number | null
   changePercent: number | null
   marketCap: number | null
+  /** 24-hour turnover in `currency`, for crypto pairs (which have no market cap). */
+  volume?: number | null
 }
 
 export interface PricePoint {

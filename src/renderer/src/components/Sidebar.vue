@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { LineChart, MessageSquarePlus, Settings, Sparkles } from 'lucide-vue-next'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { ChevronDown, LineChart, MessageSquarePlus, Settings, Sparkles } from 'lucide-vue-next'
 import type { UpdateState } from '@shared/update'
 import { newChat, openSession, store, type Page } from '../lib/store'
 import { since } from '../lib/format'
@@ -8,6 +8,11 @@ import { since } from '../lib/format'
 const isMac = window.api.app.platform === 'darwin'
 const update = ref<UpdateState>({ phase: 'idle' })
 let stop: (() => void) | undefined
+
+/** Whether the session list is folded away; kept across restarts. */
+const FOLDED_KEY = 'sidebar.historyFolded'
+const folded = ref(localStorage.getItem(FOLDED_KEY) === '1')
+watch(folded, (value) => localStorage.setItem(FOLDED_KEY, value ? '1' : '0'))
 
 onMounted(async () => {
   update.value = await window.api.update.state()
@@ -67,7 +72,14 @@ import { shownQuestion } from '../lib/skills'
     </nav>
 
     <div class="mt-5 flex items-center justify-between px-4 pb-1">
-      <span class="text-xs text-muted">历史分析</span>
+      <button
+        class="flex items-center gap-1 text-xs text-muted hover:text-text"
+        :title="folded ? '展开历史分析' : '折叠历史分析'"
+        :aria-expanded="!folded"
+        @click="folded = !folded"
+      >
+        历史分析<ChevronDown :size="14" class="transition-transform" :class="folded ? '-rotate-90' : ''" />
+      </button>
       <button class="text-muted hover:text-text disabled:opacity-40" title="新分析" :disabled="store.busy" @click="newChat">
         <MessageSquarePlus :size="15" />
       </button>
@@ -75,6 +87,7 @@ import { shownQuestion } from '../lib/skills'
     <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
       <button
         v-for="item in store.sessions"
+        v-show="!folded"
         :key="item.id"
         class="group block w-full rounded-md px-3 py-2 text-left transition-colors disabled:cursor-not-allowed"
         :class="store.sessionId === item.id ? 'bg-raised' : 'hover:bg-raised/60'"
@@ -86,7 +99,7 @@ import { shownQuestion } from '../lib/skills'
         </div>
         <div class="mt-0.5 text-xs text-muted">{{ since(item.updated) }} · {{ item.turns }} 轮</div>
       </button>
-      <p v-if="!store.sessions.length" class="px-3 py-2 text-xs text-muted">还没有分析记录</p>
+      <p v-if="!folded && !store.sessions.length" class="px-3 py-2 text-xs text-muted">还没有分析记录</p>
     </div>
 
     <button

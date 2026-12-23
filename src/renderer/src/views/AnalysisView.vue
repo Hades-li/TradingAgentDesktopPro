@@ -64,8 +64,9 @@ watch(
   () => store.draft,
   (draft) => {
     if (!draft) return
-    input.value = draft
-    store.draft = ''
+    input.value = draft.text
+    picked.value = SKILLS.filter((skill) => skill.id === draft.skill)
+    store.draft = null
     void nextTick(() => box.value?.focus())
   }
 )

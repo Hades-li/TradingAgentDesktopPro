@@ -17,8 +17,8 @@ export const store = reactive({
   busy: false,
   mode: 'auto' as Mode,
   error: null as string | null,
-  /** A question to put in the input (a symbol picked on the markets page). */
-  draft: '',
+  /** What to put in the input (an instrument picked on the markets page), and the id of the skill to pick with it. */
+  draft: null as { text: string; skill: string } | null,
   /** Whether a model is set up; null until known. A first install has none until the settings page saves one. */
   configured: null as boolean | null
 })

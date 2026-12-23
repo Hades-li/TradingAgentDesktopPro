@@ -67,7 +67,7 @@ async function pick(item: MarketItem): Promise<void> {
 function analyse(item: MarketItem): void {
   if (store.busy) return
   newChat()
-  store.draft = `分析一下 ${target(item, market.value)}：基本面、近期走势和主要风险`
+  store.draft = { text: target(item, market.value), skill: 'full-analysis' }
   store.page = 'analysis'
 }
 

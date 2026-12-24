@@ -218,7 +218,7 @@ onMounted(async () => {
           <p v-if="update.phase === 'error'" class="text-xs text-down">{{ update.message }}</p>
           <p v-else-if="update.phase !== 'idle'" class="text-xs text-accent">发现新版本 {{ update.version }}，可在左下角下载安装</p>
           <p v-else-if="checked" class="text-xs text-muted">已是最新版本（开发模式下不检查）</p>
-          <p class="text-xs text-muted">分析引擎：TradingAgents 1.0.3（Apache-2.0，Tauric Research）</p>
+          <p class="text-xs text-muted">分析引擎：TradingAgents 1.0.4（Apache-2.0，Tauric Research）</p>
         </section>
       </div>
     </div>

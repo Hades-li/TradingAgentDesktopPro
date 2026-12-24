@@ -93,7 +93,7 @@ async function quote(key: string, call?: Call): Promise<Quote> {
     previous_close: num(t.prevClosePrice),
     change: num(t.priceChange),
     change_percent: num(t.priceChangePercent),
-    change_basis: 'rolling_24h',
+    change_from: '24 hours earlier',
     day: {
       kind: 'rolling_24h',
       open: num(t.openPrice),

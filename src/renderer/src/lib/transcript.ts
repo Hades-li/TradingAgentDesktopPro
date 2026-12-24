@@ -74,23 +74,26 @@ export function agentLabel(agent: string, label?: string): string {
   return AGENT_LABELS[agent] ?? label ?? agent
 }
 
-/** Replace the engine's citation ids ([e7], [e3-e5, e9]) with the numbers of its sources. */
-export function numberCitations(text: string, sources: Source[]): string {
-  if (!sources.length) return text.replace(/\s?\[e\d+(?:[^\]]*)\]/g, '')
+const CITED = String.raw`e[1-9]\d*(?:\s*[-\u2013\u2014]\s*e[1-9]\d*)?`
+const CITATION = new RegExp(String.raw`\[\s*(${CITED}(?:\s*[,;]\s*${CITED})*)\s*\]`, 'g')
+
+/**
+ * Replace the engine's citation ids ([e7], [e3-e5, e9]) with the numbers of its sources, and an id with
+ * no source with a question mark: the same rule as the engine's own (core/contracts/citations.ts).
+ */
+export function numberCitations(text: string, sources: Pick<Source, 'id' | 'n'>[]): string {
   const numbers = new Map(sources.map((source) => [source.id, source.n]))
-  return text.replace(/\s?\[(\s*e\d+[^\]]*)\]/g, (whole, group: string) => {
-    const ids: string[] = []
-    for (const part of group.split(/[,;]/)) {
-      const range = part.trim().match(/^e(\d+)\s*[-\u2013\u2014]\s*e(\d+)$/)
-      if (range) {
-        const from = Number(range[1])
-        const to = Number(range[2])
-        for (let n = Math.min(from, to); n <= Math.max(from, to); n++) ids.push(`e${n}`)
-      } else ids.push(part.trim())
-    }
-    const known = [...new Set(ids.map((id) => numbers.get(id)).filter((n): n is number => n !== undefined))]
-    const space = whole.startsWith('[') ? '' : whole[0]
-    return known.length ? `${space}[${known.join(', ')}]` : ''
+  return text.replace(CITATION, (_, group: string) => {
+    const ids = group.split(/[,;]/).flatMap((item) => {
+      const [from = '', to] = item.split(/[-\u2013\u2014]/).map((end) => end.trim())
+      if (!to || to === from) return [from]
+      const [a, b] = [Number(from.slice(1)), Number(to.slice(1))]
+      const step = a <= b ? 1 : -1
+      const between: string[] = []
+      for (let n = a + step; n !== b; n += step) if (numbers.has(`e${n}`)) between.push(`e${n}`)
+      return [from, ...between, to]
+    })
+    return `[${[...new Set(ids.map((id) => numbers.get(id) ?? '?'))].join(', ')}]`
   })
 }
 

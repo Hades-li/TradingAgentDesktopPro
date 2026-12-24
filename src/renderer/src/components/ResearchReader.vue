@@ -38,7 +38,7 @@ const progress = computed(() => {
   const run = research.run
   if (!run) return ''
   if (run.phase === 'writing') return run.text ? '正在撰写研报…' : '资料已齐，正在思考…'
-  return run.total ? `正在收集资料 ${run.step}/${run.total}` : '正在启动…'
+  return run.total ? `正在收集资料 ${run.step}/${run.total}` : run.step ? '正在收集资料…' : '正在启动…'
 })
 
 const copied = ref(false)

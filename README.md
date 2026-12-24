@@ -1,6 +1,6 @@
 # TradingAgents Pro（桌面版）
 
-基于 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 1.0.3 TypeScript 引擎的桌面应用：Electron + electron-vite + Vue 3 + Tailwind 4。
+基于 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 1.0.4 TypeScript 引擎的桌面应用：Electron + electron-vite + Vue 3 + Tailwind 4。
 
 - `core/`：TradingAgents 引擎核心（Apache-2.0，Tauric Research，见 `LICENSE-TradingAgents` 与 `licenses/`），主进程直接调用。对上游的本地改动列在 `core/PATCHES.md`，同步新版本时需要重新应用。
 - `src/main`：引擎会话、四大市场行情（股票：Yahoo；A 股列表和中文/拼音搜索：新浪公开接口 `src/main/sina.ts`，失败时回退 Yahoo；数字货币：币安公开行情，USDT 交易对）、模型配置、报告导出、应用内更新。

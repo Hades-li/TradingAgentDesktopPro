@@ -105,11 +105,17 @@ export class ResearchHost {
   async credits(): Promise<TauricCredits> {
     const response = await this.call('/v1/account/usage')
     const body = (await response.json()) as {
-      account: { pools: { label: string; allowance: number; used: number; held: number; resets_at: string }[]; balance?: { remaining?: number } | null }
+      account: {
+        // `held` is Tauric API 2.x's name for what 3.0.0 calls `reserved_credits`.
+        pools: { id: string; allowance: number; used: number; held?: number; reserved_credits?: number; resets_at: string }[]
+        balance?: { remaining?: number } | null
+      }
     }
-    const pool = (label: string) => {
-      const found = body.account.pools.find((item) => item.label.toLowerCase() === label)
-      return found ? { allowance: found.allowance, left: Math.max(0, found.allowance - found.used - found.held) } : null
+    const pool = (id: string) => {
+      const found = body.account.pools.find((item) => item.id === id)
+      if (!found) return null
+      const reserved = found.reserved_credits ?? found.held ?? 0
+      return { allowance: found.allowance, left: Math.max(0, found.allowance - found.used - reserved) }
     }
     return {
       data: pool('data'),
@@ -176,6 +182,8 @@ export class ResearchHost {
     let text = ''
     let stance: ResearchReport['stance'] = null
     let ended = false
+    /** An `error` frame's code and message; the `completion` event that follows it has the charge. */
+    let failure: { code: string; message: string | null } | null = null
     const finish = async (event: Extract<ResearchEvent, { type: 'done' }>): Promise<void> => {
       if (ended) return
       ended = true
@@ -210,15 +218,17 @@ export class ResearchHost {
           if (name_ === 'run') {
             current.id = typeof json.id === 'string' ? json.id : current.id
           } else if (name_ === 'progress') {
-            emit({ type: 'progress', step: Number(json.step), total: Number(json.total) })
+            emit({ type: 'progress', step: Number(json.step), total: Number(json.total) || 0 })
           } else if (name_ === 'model_started') {
             emit({ type: 'writing', reserved: Number(json.reserved_credits) || null })
           } else if (name_ === 'reasoning') {
             emit({ type: 'thinking' })
-          } else if (name_ === 'completion' || 'error' in json) {
+          } else if (typeof json.error === 'string') {
+            failure = { code: json.error, message: typeof json.message === 'string' ? json.message : null }
+          } else if (name_ === 'completion') {
             const complete = json.complete === true
             const usage = json.usage as { charged_credits?: number | null } | undefined
-            const message = typeof json.message === 'string' ? json.message : null
+            const message = typeof json.message === 'string' ? json.message : (failure?.message ?? null)
             const report: ResearchReport | null = text
               ? {
                   symbol: current.symbol,
@@ -231,16 +241,14 @@ export class ResearchHost {
                   complete
                 }
               : null
-            if (name_ === 'completion' || !complete) {
-              await finish({
-                type: 'done',
-                complete,
-                reason: (json.reason as string | null) ?? (json.error as string | null) ?? null,
-                message,
-                charged: usage?.charged_credits ?? null,
-                report
-              })
-            }
+            await finish({
+              type: 'done',
+              complete,
+              reason: (json.complete_reason as string | null) ?? failure?.code ?? null,
+              message,
+              charged: usage?.charged_credits ?? null,
+              report
+            })
           } else {
             const choices = json.choices as { delta?: { content?: string } }[] | undefined
             const delta = choices?.[0]?.delta?.content
@@ -260,8 +268,8 @@ export class ResearchHost {
         await finish({
           type: 'done',
           complete: Boolean(saved),
-          reason: saved ? null : 'stream_closed',
-          message: saved ? null : '连接中断，研报仍在 Tauric 生成，可稍后在 tauric.ai 查看',
+          reason: saved ? null : (failure?.code ?? 'stream_closed'),
+          message: saved ? null : failure ? failure.message : '连接中断，研报仍在 Tauric 生成，可稍后在 tauric.ai 查看',
           charged: null,
           report: saved
             ? { symbol: current.symbol, name, kind: 'run', stance, report: saved.report, generatedAt: new Date().toISOString(), dataSession: utcDate(), complete: true }

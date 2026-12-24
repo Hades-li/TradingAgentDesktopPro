@@ -47,7 +47,8 @@ function idsOf(group: string, exists: (id: string) => boolean): string[] {
   return group.split(/[,;]/).flatMap((item) => {
     const [from, to] = item.split(/[-\u2013\u2014]/).map((end) => end.trim());
     if (!from) return [];
-    if (!to) return [from];
+    // [desktop patch] A range from an id to itself would never end (see PATCHES.md).
+    if (!to || to === from) return [from];
     const [a, b] = [Number(from.slice(1)), Number(to.slice(1))];
     const step = a <= b ? 1 : -1;
     const ids = [from];
@@ -67,22 +68,17 @@ export function citedIds(text: string, exists: (id: string) => boolean): string[
   return [...ids];
 }
 
+/** What stands in an answer for a cited id that names no result. */
+const NO_SOURCE = "?";
+
 /**
  * The answer with each cited id written as its source's number ([e7, e12] as [1, 2], a range by each
- * of its sources); an id with no source is left out, and a bracket left empty goes with the space
- * before it.
+ * of its sources), and an id with no source as a question mark, once in its bracket.
  */
 export function numberCitations(text: string, sources: readonly Pick<Source, "id" | "n">[]): string {
   const numbers = new Map(sources.map((source) => [source.id, source.n]));
-  return text.replace(new RegExp(String.raw`\s?${GROUP.source}`, "g"), (whole, group: string) => {
-    const known = [
-      ...new Set(
-        idsOf(group, (id) => numbers.has(id))
-          .map((id) => numbers.get(id))
-          .filter((n): n is number => n !== undefined),
-      ),
-    ];
-    const space = whole.startsWith("[") ? "" : whole[0];
-    return known.length ? `${space}[${known.join(", ")}]` : "";
+  return text.replace(GROUP, (_, group: string) => {
+    const cited = idsOf(group, (id) => numbers.has(id)).map((id) => numbers.get(id) ?? NO_SOURCE);
+    return `[${[...new Set(cited)].join(", ")}]`;
   });
 }
